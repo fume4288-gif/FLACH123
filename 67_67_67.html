@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЧТО-ТО</title>
+    <style>
+        :root {
+            --c1: #1e3c72; --c2: #2a5298; --c3: #6a11cb; --c4: #2575fc; --c5: #ff416c;
+            --speed: 15s; --link-scale: 1; --btn-bg: 0.12;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(-45deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c5));
+            background-size: 400% 400%;
+            animation: gradientBG var(--speed) ease infinite;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 40px 20px; color: #fff;
+            isolation: isolate;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ===== Пузыри ===== */
+        .bubbles { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+        .bubbles span {
+            position: absolute; bottom: -150px;
+            background: rgba(255,255,255,0.15); border-radius: 50%;
+            animation: floatUp 15s infinite ease-in;
+            backdrop-filter: blur(2px);
+            box-shadow: 0 0 20px rgba(255,255,255,0.3);
+            will-change: transform, opacity;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(-110vh) scale(1.4); opacity: 0; }
+        }
+
+        /* ===== Кнопка настроек ===== */
+        .settings-btn {
+            position: fixed; top: 20px; right: 20px;
+            width: 52px; height: 52px; border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px); color: #fff;
+            cursor: pointer; z-index: 100;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0; transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+        }
+        .settings-btn svg {
+            width: 26px; height: 26px; display: block;
+            transform-origin: 50% 50%;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .settings-btn:hover {
+            background: rgba(255,255,255,0.3); border-color: #fff;
+            box-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+        .settings-btn:hover svg { transform: rotate(180deg); }
+
+        /* Пульсация кнопки настроек во время обучения */
+        .settings-btn.tutorial-pulse {
+            animation: btn-pulse 1.6s ease-in-out infinite;
+            border-color: #ffe6a8;
+        }
+        @keyframes btn-pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(255,230,168,0.75), 0 0 20px rgba(255,230,168,0.6); }
+            70%  { box-shadow: 0 0 0 16px rgba(255,230,168,0), 0 0 30px rgba(255,230,168,0.8); }
+            100% { box-shadow: 0 0 0 0 rgba(255,230,168,0), 0 0 20px rgba(255,230,168,0.6); }
+        }
+
+        /* ===== Обучающая стрелка ===== */
+        .tutorial-hint {
+            position: fixed;
+            top: 20px;
+            right: 90px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 150;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .tutorial-hint.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .tutorial-text {
+            background: rgba(20,20,40,0.95);
+            border: 2px solid #ffe6a8;
+            border-radius: 14px;
+            padding: 10px 14px;
+            color: #fff;
+            font-size: 13px;
+            line-height: 1.45;
+            max-width: 230px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.55), 0 0 22px rgba(255,230,168,0.35);
+            backdrop-filter: blur(12px);
+        }
+        .tutorial-text b {
+            color: #ffe6a8;
+            font-size: 14px;
+        }
+        .tutorial-arrow {
+            color: #ffe6a8;
+            display: flex;
+            align-items: center;
+            filter: drop-shadow(0 0 10px rgba(255,230,168,0.9));
+            animation: arrow-move 1s ease-in-out infinite;
+        }
+        .tutorial-arrow svg { display: block; }
+        @keyframes arrow-move {
+            0%, 100% { transform: translateX(0); }
+            50%      { transform: translateX(7px); }
+        }
+
+        @media (max-width: 500px) {
+            .tutorial-hint {
+                top: 84px;
+                right: 20px;
+                left: 20px;
+                height: auto;
+                justify-content: flex-end;
+            }
+            .tutorial-text { max-width: 100%; }
+            .tutorial-arrow { display: none; }
+            .tutorial-text::before {
+                content: '↑ ';
+                color: #ffe6a8;
+                font-weight: 700;
+                font-size: 18px;
+            }
+        }
+
+        /* ===== Панель ===== */
+        .settings-panel {
+            position: fixed; top: 90px; right: 20px;
+            width: 380px; max-width: calc(100vw - 40px);
+            max-height: calc(100vh - 110px); overflow-y: auto;
+            background: rgba(20,20,40,0.93);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255,255,255,0.25);
+            border-radius: 20px; padding: 20px;
+            z-index: 99; color: #fff;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transform-origin: top right;
+            transform: scale(0.7); opacity: 0; pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s;
+        }
+        .settings-panel.open { transform: scale(1); opacity: 1; pointer-events: auto; }
+        .settings-panel::-webkit-scrollbar { width: 8px; }
+        .settings-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 4px; }
+        .settings-panel h3 {
+            font-size: 18px; margin-bottom: 14px; text-align: center;
+            background: linear-gradient(90deg, #fff, #ffe6a8, #fff);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .section-title {
+            font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+            color: rgba(255,255,255,0.6);
+            margin: 18px 0 10px; padding-bottom: 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* ===== Темы ===== */
+        .themes-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .theme-btn {
+            height: 44px; border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.25);
+            cursor: pointer; padding: 0; position: relative; overflow: hidden;
+            transition: all 0.2s;
+        }
+        .theme-btn:hover {
+            transform: translateY(-2px) scale(1.05); border-color: #fff;
+            box-shadow: 0 4px 14px rgba(255,255,255,0.35);
+        }
+        .theme-btn.active {
+            border-color: #ffe6a8;
+            box-shadow: 0 0 0 2px rgba(255,230,168,0.4), 0 0 16px rgba(255,230,168,0.6);
+            transform: scale(1.05);
+        }
+        .theme-btn::after {
+            content: attr(data-name);
+            position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.85); color: #fff; font-size: 10px;
+            padding: 3px 6px; border-radius: 5px; white-space: nowrap;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 5;
+        }
+        .theme-btn:hover::after { opacity: 1; }
+
+        /* ===== Строки настроек ===== */
+        .setting-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 14px; gap: 10px;
+        }
+        .label-block { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .label-main { font-size: 14px; font-weight: 600; }
+        .label-hint { font-size: 11px; color: rgba(255,255,255,0.55); line-height: 1.3; }
+
+        .setting-row input[type="color"] {
+            width: 46px; height: 32px;
+            border: 2px solid rgba(255,255,255,0.3); border-radius: 8px;
+            background: transparent; cursor: pointer; padding: 0; flex-shrink: 0;
+        }
+        .setting-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+        .setting-row input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+
+        .slider-block { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+        .slider-block input[type="range"] { width: 120px; accent-color: #2575fc; cursor: pointer; }
+        .slider-val { font-weight: 700; color: #ffe6a8; font-size: 12px; }
+        .setting-row input[type="checkbox"] {
+            width: 22px; height: 22px; accent-color: #2575fc; cursor: pointer; flex-shrink: 0;
+        }
+
+        .gradient-preview {
+            height: 22px; border-radius: 10px; margin-bottom: 14px;
+            background: linear-gradient(-45deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c5));
+            border: 2px solid rgba(255,255,255,0.3);
+            box-shadow: inset 0 0 12px rgba(0,0,0,0.3);
+        }
+        .gradient-hint {
+            font-size: 11px; text-align: center; color: rgba(255,255,255,0.6);
+            margin-bottom: 16px; line-height: 1.4;
+        }
+        .reset-btn {
+            width: 100%; padding: 12px; margin-top: 10px;
+            border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1); color: #fff;
+            border-radius: 12px; font-size: 14px; font-weight: 700;
+            cursor: pointer; transition: all 0.25s;
+        }
+        .reset-btn:hover { background: rgba(255,65,108,0.4); border-color: #ff416c; }
+
+        /* ===== Редактор ссылок ===== */
+        .link-item {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px; padding: 10px; margin-bottom: 8px;
+        }
+        .link-item-head { display: flex; gap: 6px; margin-bottom: 6px; }
+        .link-name {
+            flex: 1; min-width: 0; padding: 8px 10px;
+            border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3); color: #fff;
+            font-size: 13px; font-family: inherit; outline: none;
+        }
+        .link-name:focus { border-color: #fff; }
+        .link-del {
+            width: 32px; flex-shrink: 0; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,65,108,0.2); color: #fff;
+            cursor: pointer; font-size: 14px; transition: background 0.2s;
+        }
+        .link-del:hover { background: rgba(255,65,108,0.55); }
+        .link-urls {
+            width: 100%; resize: vertical; min-height: 40px;
+            padding: 8px 10px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3); color: #fff;
+            font-family: inherit; font-size: 12px; line-height: 1.4; outline: none;
+            margin-bottom: 6px;
+        }
+        .link-urls:focus { border-color: #fff; }
+
+        .link-toggle {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; color: rgba(255,255,255,0.85);
+            cursor: pointer; margin-bottom: 4px;
+        }
+        .link-toggle input { width: 16px; height: 16px; accent-color: #00ff88; cursor: pointer; }
+
+        .link-hl {
+            border-top: 1px dashed rgba(255,255,255,0.15);
+            margin-top: 6px; padding-top: 6px;
+        }
+        .link-hl summary {
+            cursor: pointer; font-size: 12px; font-weight: 600;
+            color: #ffe6a8; list-style: none; user-select: none;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .link-hl summary::before { content: '▸'; transition: transform 0.2s; }
+        .link-hl[open] summary::before { transform: rotate(90deg); }
+        .link-hl summary::-webkit-details-marker { display: none; }
+
+        .hl-grid { display: grid; gap: 8px; margin-top: 8px; }
+        .hl-grid > div { display: flex; flex-direction: column; gap: 4px; }
+        .hl-grid label {
+            font-size: 11px; color: rgba(255,255,255,0.7);
+            display: flex; justify-content: space-between;
+        }
+        .hl-grid input[type="color"] {
+            height: 28px; width: 100%;
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 6px; background: transparent; cursor: pointer; padding: 0;
+        }
+        .hl-grid input[type="color"]::-webkit-color-swatch-wrapper { padding: 1px; }
+        .hl-grid input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+        .hl-grid input[type="range"] { width: 100%; accent-color: #ffe6a8; cursor: pointer; }
+
+        .add-link-btn {
+            width: 100%; padding: 10px; margin-bottom: 6px;
+            border: 2px dashed rgba(255,255,255,0.3); border-radius: 10px;
+            background: rgba(255,255,255,0.05); color: #fff;
+            cursor: pointer; font-size: 13px; font-weight: 600;
+            transition: all 0.2s;
+        }
+        .add-link-btn:hover { background: rgba(255,255,255,0.15); border-color: #fff; }
+
+        /* ===== Горячие клавиши ===== */
+        .hotkey-item {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px; padding: 10px; margin-bottom: 8px;
+        }
+        .hotkey-key-display {
+            min-width: 48px; text-align: center; padding: 8px 10px;
+            background: rgba(0,0,0,0.45);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 8px; font-weight: 800; font-size: 14px;
+            cursor: pointer; user-select: none;
+            transition: all 0.2s; outline: none;
+        }
+        .hotkey-key-display:hover { border-color: #fff; }
+        .hotkey-key-display:focus { border-color: #ffe6a8; }
+        .hotkey-key-display.recording {
+            border-color: #ffe6a8; background: rgba(255,230,168,0.2);
+            animation: rec-pulse 0.8s infinite;
+        }
+        @keyframes rec-pulse { 50% { box-shadow: 0 0 12px #ffe6a8; } }
+
+        .hotkey-chips {
+            flex: 1; display: flex; flex-wrap: wrap; gap: 4px;
+            min-width: 0; align-items: center;
+        }
+        .hotkey-chip {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 6px; padding: 4px 6px 4px 8px;
+            font-size: 12px; max-width: 100%;
+        }
+        .hotkey-chip button {
+            background: transparent; border: none;
+            color: rgba(255,255,255,0.7); cursor: pointer;
+            font-size: 14px; padding: 0 2px; line-height: 1;
+        }
+        .hotkey-chip button:hover { color: #ff416c; }
+
+        .hotkey-pick-btn, .hotkey-del-btn {
+            padding: 6px 10px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1); color: #fff;
+            cursor: pointer; font-size: 12px; font-weight: 600;
+            transition: all 0.2s;
+        }
+        .hotkey-pick-btn:hover { background: rgba(0,175,92,0.4); border-color: #00af5c; }
+        .hotkey-del-btn { background: rgba(255,65,108,0.2); padding: 6px 8px; }
+        .hotkey-del-btn:hover { background: rgba(255,65,108,0.5); }
+
+        /* ===== Кнопки на странице ===== */
+        h2 {
+            position: relative; z-index: 2;
+            display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;
+            max-width: 1100px; font-size: 1rem; font-weight: normal;
+        }
+        h2 a {
+            display: inline-block;
+            padding: calc(22px * var(--link-scale)) calc(44px * var(--link-scale));
+            min-width: calc(180px * var(--link-scale));
+            text-align: center; text-decoration: none; color: #fff;
+            font-weight: 700; font-size: calc(20px * var(--link-scale));
+            letter-spacing: 0.5px; border-radius: 60px;
+            background: rgba(255,255,255, var(--btn-bg));
+            border: 2px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative; overflow: hidden; cursor: pointer;
+        }
+        h2 a::before {
+            content: ''; position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.6s ease;
+        }
+        h2 a:hover::before { left: 100%; }
+        h2 a:hover {
+            transform: translateY(-6px) scale(1.06);
+            background: rgba(255,255,255, calc(var(--btn-bg) + 0.13));
+            border-color: #fff;
+            box-shadow: 0 12px 35px rgba(255,255,255,0.4), 0 0 25px rgba(255,255,255,0.6) !important;
+        }
+        h2 a:active { transform: translateY(-2px) scale(1.02); }
+
+        body.no-glass h2 a {
+            backdrop-filter: none;
+            background: rgba(25, 25, 45, 0.72);
+        }
+        body.no-glass h2 a:hover {
+            background: rgba(40, 40, 65, 0.88);
+        }
+
+        /* ===== Режим выбора ===== */
+        body.selection-mode h2 a {
+            outline: 2px dashed rgba(255,230,168,0.9) !important;
+            outline-offset: 4px;
+            animation: sel-pulse 1.2s infinite;
+        }
+        body.selection-mode h2 a:hover {
+            outline-style: solid; outline-color: #ffe6a8;
+            background: rgba(255,230,168,0.25) !important;
+        }
+        @keyframes sel-pulse {
+            0%, 100% { outline-offset: 4px; }
+            50% { outline-offset: 8px; }
+        }
+        h2 a.added-flash { animation: add-flash 0.4s; outline-color: #00ff88 !important; }
+        @keyframes add-flash {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+        h2 a.hotkey-flash { animation: hk-flash 0.5s; }
+        @keyframes hk-flash {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px) scale(1.08); box-shadow: 0 0 30px #ffe6a8, 0 0 60px rgba(255,230,168,0.6); }
+        }
+
+        /* ===== Плавающая плашка выбора ===== */
+        .selection-bar {
+            position: fixed; bottom: 30px; left: 50%;
+            transform: translateX(-50%) translateY(160%);
+            background: rgba(20,20,40,0.96);
+            border: 2px solid #ffe6a8;
+            border-radius: 20px; padding: 14px 20px;
+            z-index: 200; display: flex; align-items: center; gap: 16px;
+            color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            backdrop-filter: blur(20px);
+            max-width: calc(100vw - 40px); flex-wrap: wrap;
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .selection-bar.show { transform: translateX(-50%) translateY(0); }
+        .sel-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; }
+        .sel-key {
+            display: inline-block; padding: 6px 10px;
+            background: #ffe6a8; color: #1a1a2e;
+            border-radius: 8px; font-weight: 800; font-size: 14px;
+        }
+        .sel-hint { font-size: 12px; color: rgba(255,255,255,0.8); }
+        .sel-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+        .sel-chip {
+            background: rgba(0,255,136,0.2);
+            border: 1px solid rgba(0,255,136,0.5);
+            padding: 3px 8px; border-radius: 6px;
+            font-size: 11px; font-weight: 600;
+        }
+        .sel-done {
+            padding: 10px 18px;
+            border: 2px solid rgba(0,255,136,0.6);
+            background: rgba(0,255,136,0.2); color: #fff;
+            border-radius: 10px; font-weight: 700; font-size: 13px;
+            cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+        }
+        .sel-done:hover { background: rgba(0,255,136,0.4); }
+
+        @media (max-width: 500px) {
+            h2 a {
+                padding: calc(18px * var(--link-scale)) calc(30px * var(--link-scale));
+                min-width: calc(140px * var(--link-scale));
+                font-size: calc(17px * var(--link-scale));
+            }
+            .selection-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bubbles" id="bubbles"></div>
+
+    <button class="settings-btn" id="settingsBtn" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83
+                     2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33
+                     1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2
+                     2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4
+                     a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0
+                     2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82
+                     1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2
+                     2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9
+                     a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83
+                     2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9
+                     a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2
+                     2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51
+                     1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0
+                     2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9
+                     a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2
+                     2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+    </button>
+
+    <!-- Обучающая стрелка к настройкам -->
+    <div class="tutorial-hint" id="tutorialHint">
+        <div class="tutorial-text">
+            <b>Нажми на шестерёнку</b><br>
+            чтобы добавить сайты и настроить всё
+        </div>
+        <div class="tutorial-arrow">
+            <svg viewBox="0 0 34 24" width="34" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 12 H28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                <path d="M22 6 L28 12 L22 18" stroke="currentColor" stroke-width="3"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+        <h3>Настройки фона</h3>
+        <div class="gradient-preview"></div>
+
+        <div class="section-title">Готовые темы</div>
+        <div class="themes-grid" id="themesGrid"></div>
+        <p class="gradient-hint">Клик по теме применяет все цвета сразу</p>
+
+        <div class="section-title">Свои цвета</div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Цвет 1</span><span class="label-hint">Начало — верхний левый угол</span></div>
+            <input type="color" data-key="c1">
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Цвет 2</span><span class="label-hint">Ближе к верхнему левому краю</span></div>
+            <input type="color" data-key="c2">
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Цвет 3</span><span class="label-hint">Середина — центр</span></div>
+            <input type="color" data-key="c3">
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Цвет 4</span><span class="label-hint">Ближе к нижнему правому краю</span></div>
+            <input type="color" data-key="c4">
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Цвет 5</span><span class="label-hint">Конец — нижний правый угол</span></div>
+            <input type="color" data-key="c5">
+        </div>
+
+        <div class="section-title">Анимация фона</div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Скорость перелива</span><span class="label-hint">Чем меньше — тем быстрее</span></div>
+            <div class="slider-block"><span class="slider-val" id="speedVal">15с</span><input type="range" data-key="speed" min="3" max="60" step="1"></div>
+        </div>
+
+        <div class="section-title">Пузыри</div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Показывать</span><span class="label-hint">Плавающие шарики</span></div>
+            <input type="checkbox" data-key="bubbles">
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Количество</span><span class="label-hint">Сколько на экране</span></div>
+            <div class="slider-block"><span class="slider-val" id="bubbleCountVal">25</span><input type="range" data-key="bubbleCount" min="5" max="60" step="1"></div>
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Размер</span><span class="label-hint">Максимальный размер</span></div>
+            <div class="slider-block"><span class="slider-val" id="bubbleSizeVal">60px</span><input type="range" data-key="bubbleSize" min="10" max="100" step="1"></div>
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Скорость</span><span class="label-hint">Как быстро всплывают</span></div>
+            <div class="slider-block"><span class="slider-val" id="bubbleSpeedVal">15с</span><input type="range" data-key="bubbleSpeed" min="3" max="30" step="1"></div>
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Разноцветные</span><span class="label-hint">Каждый — случайный оттенок</span></div>
+            <input type="checkbox" data-key="bubbleRandom">
+        </div>
+
+        <div class="section-title">Кнопки-ссылки</div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Размер кнопок</span><span class="label-hint">Масштаб всех кнопок</span></div>
+            <div class="slider-block"><span class="slider-val" id="linkScaleVal">100%</span><input type="range" data-key="linkScale" min="60" max="160" step="5"></div>
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Прозрачность фона кнопок</span><span class="label-hint">Выше — пузыри меньше просвечивают</span></div>
+            <div class="slider-block"><span class="slider-val" id="btnBgVal">12%</span><input type="range" data-key="btnBg" min="0" max="100" step="1"></div>
+        </div>
+        <div class="setting-row">
+            <div class="label-block"><span class="label-main">Убрать стекло у кнопок</span><span class="label-hint">Пузыри вообще не видны за кнопками</span></div>
+            <input type="checkbox" data-key="noGlass">
+        </div>
+        <p class="gradient-hint">У каждой кнопки ниже можно настроить <b>цвет подсветки</b>, прозрачность и размер.</p>
+        <div id="linksEditor"></div>
+        <button class="add-link-btn" id="addLinkBtn">＋ Добавить кнопку</button>
+
+        <div class="section-title">Горячие клавиши</div>
+        <p class="gradient-hint">
+            Кликните по полю клавиши и введите нужную.<br>
+            Затем «Выбрать» — кликните по кнопкам на странице.
+        </p>
+        <div id="hotkeysEditor"></div>
+        <button class="add-link-btn" id="addHotkeyBtn">＋ Добавить клавишу</button>
+
+        <button class="reset-btn" id="resetBtn">↺ Сбросить всё</button>
+    </div>
+
+    <h2 id="links"></h2>
+
+    <div class="selection-bar" id="selectionBar">
+        <div class="sel-info">
+            <span class="sel-key" id="selKey">—</span>
+            <span class="sel-hint">Кликайте по кнопкам, чтобы привязать их к этой клавише</span>
+            <div class="sel-chips" id="selChips"></div>
+        </div>
+        <button class="sel-done" id="selDone">Готово</button>
+    </div>
+
+    <script>
+        // ==================== Утилиты ====================
+        const $ = (id) => document.getElementById(id);
+        const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+
+        function genId() {
+            return 'lnk_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        }
+        function normalizeKey(e) {
+            if (e.key === ' ') return 'Space';
+            return e.key;
+        }
+        function formatKey(k) {
+            if (!k) return '—';
+            if (k === 'Space') return 'Пробел';
+            if (k.length === 1) return k.toUpperCase();
+            return k;
+        }
+        function hexToRgba(hex, a) {
+            hex = (hex || '#00b7ff').replace('#', '');
+            if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+            if (hex.length !== 6) hex = '00b7ff';
+            const r = parseInt(hex.slice(0, 2), 16);
+            const g = parseInt(hex.slice(2, 4), 16);
+            const b = parseInt(hex.slice(4, 6), 16);
+            return `rgba(${r},${g},${b},${Math.min(1, Math.max(0, a))})`;
+        }
+
+        // ==================== Данные ====================
+        const DEFAULT_LINK_DATA = [];
+
+        const THEMES = [
+            { name: 'Исходная', colors: ['#1e3c72', '#2a5298', '#6a11cb', '#2575fc', '#ff416c'] },
+            { name: 'Космос',   colors: ['#0f0c29', '#302b63', '#24243e', '#4a00e0', '#8e2de2'] },
+            { name: 'Закат',    colors: ['#ff512f', '#dd2476', '#ff8a00', '#e52e71', '#ffb347'] },
+            { name: 'Океан',    colors: ['#001f3f', '#005f99', '#00b4d8', '#48cae4', '#90e0ef'] },
+            { name: 'Неон',     colors: ['#0d0221', '#ff00ff', '#00ffff', '#7b2ff7', '#f107a3'] },
+            { name: 'Лес',      colors: ['#0b3d0b', '#1b5e20', '#2e7d32', '#66bb6a', '#aed581'] },
+            { name: 'Огонь',    colors: ['#1a0000', '#b71c1c', '#ff5722', '#ffc107', '#ffeb3b'] },
+            { name: 'Лаванда',  colors: ['#2a0845', '#6441a5', '#b06ab3', '#e0b0ff', '#ffd1ff'] },
+            { name: 'Ночь',     colors: ['#0d0d0d', '#1a1a2e', '#16213e', '#0f3460', '#533483'] },
+            { name: 'Радуга',   colors: ['#ff0000', '#ff9800', '#4caf50', '#2196f3', '#9c27b0'] },
+            { name: 'Мята',     colors: ['#004d40', '#00796b', '#26a69a', '#80cbc4', '#b2dfdb'] },
+            { name: 'Виноград', colors: ['#2d0036', '#5c0b6c', '#a617c4', '#d500f9', '#ea80fc'] },
+            { name: 'Сталь',    colors: ['#1c1c1e', '#2c3e50', '#4b6584', '#778ca3', '#d1d8e0'] },
+            { name: 'Роза',     colors: ['#4a0024', '#8e0038', '#c2185b', '#f06292', '#f8bbd0'] },
+            { name: 'Золото',   colors: ['#1a1200', '#5c3d00', '#b8860b', '#ffd700', '#fff8b0'] },
+            { name: 'Арктика',  colors: ['#0b2545', '#13315c', '#1e6091', '#7ec8e3', '#d6f0ff'] },
+            { name: 'Кровь',    colors: ['#000000', '#2d0000', '#660000', '#aa0000', '#ff2b2b'] },
+            { name: 'Киберпанк',colors: ['#0f0035', '#4a00e0', '#ff007f', '#00ffff', '#ffea00'] },
+            { name: 'Пастель',  colors: ['#ffb3ba', '#ffdfba', '#ffffba', '#baffc9', '#bae1ff'] },
+            { name: 'Тропики',  colors: ['#0d3b2e', '#1b7a4d', '#3fb950', '#ffd166', '#ef476f'] },
+            { name: 'Глубина',  colors: ['#000000', '#001a33', '#003366', '#0066cc', '#3399ff'] },
+            { name: 'Пепел',    colors: ['#1a1a1a', '#3d3d3d', '#5e5e5e', '#8a8a8a', '#c0c0c0'] },
+            { name: 'Сакура',   colors: ['#3d1a1f', '#7a2e3d', '#c7638c', '#f5a3c7', '#ffe0eb'] },
+            { name: 'Сияние',   colors: ['#001427', '#003b5c', '#00787a', '#59c48a', '#b8f2c2'] },
+        ];
+
+        const DEFAULTS = {
+            c1: '#1e3c72', c2: '#2a5298', c3: '#6a11cb', c4: '#2575fc', c5: '#ff416c',
+            speed: 15,
+            bubbles: true, bubbleCount: 25, bubbleSize: 60, bubbleSpeed: 15, bubbleRandom: false,
+            linkScale: 100,
+            btnBg: 12,
+            noGlass: false,
+            links: DEFAULT_LINK_DATA,
+            hotkeys: [],
+        };
+
+        const STORAGE_KEY = 'siteSettings_v2';
+        const deepClone = (o) => JSON.parse(JSON.stringify(o));
+
+        let settings;
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+            settings = { ...deepClone(DEFAULTS), ...saved };
+        } catch (e) {
+            settings = deepClone(DEFAULTS);
+        }
+
+        // Миграция links
+        const rawLinks = Array.isArray(settings.links) && settings.links.length
+            ? settings.links
+            : deepClone(DEFAULT_LINK_DATA);
+
+        settings.links = rawLinks.map((l, i) => {
+            const def = DEFAULT_LINK_DATA[i] || {};
+            return {
+                id: l.id || genId(),
+                name: String(l.name ?? ''),
+                urls: Array.isArray(l.urls) ? l.urls.map(String) : [],
+                hidden: !!l.hidden,
+                highlight: {
+                    color: l.highlight?.color || def.highlight?.color || '#00b7ff',
+                    opacity: typeof l.highlight?.opacity === 'number' ? l.highlight.opacity : (def.highlight?.opacity ?? 0.4),
+                    blur: typeof l.highlight?.blur === 'number' ? l.highlight.blur : (def.highlight?.blur ?? 20),
+                }
+            };
+        });
+
+        if (!Array.isArray(settings.hotkeys)) settings.hotkeys = [];
+        settings.hotkeys = settings.hotkeys.map(hk => ({
+            key: String(hk.key || ''),
+            linkIds: Array.isArray(hk.linkIds) ? hk.linkIds.filter(x => typeof x === 'string') : []
+        }));
+
+        function saveSettings() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) { /* */ }
+        }
+
+        // ==================== Обучение ====================
+        const tutorialHint = $('tutorialHint');
+        const settingsBtnEl = $('settingsBtn');
+
+        function showTutorial() {
+            tutorialHint.classList.add('show');
+            settingsBtnEl.classList.add('tutorial-pulse');
+        }
+        function hideTutorial() {
+            tutorialHint.classList.remove('show');
+            settingsBtnEl.classList.remove('tutorial-pulse');
+        }
+
+        // ==================== Пузыри ====================
+        const bubblesEl = $('bubbles');
+        let bubbleTimer;
+        function createBubbles() {
+            bubblesEl.innerHTML = '';
+            for (let i = 0; i < settings.bubbleCount; i++) {
+                const span = document.createElement('span');
+                const size = Math.random() * settings.bubbleSize + 15;
+                const duration = settings.bubbleSpeed * (0.7 + Math.random() * 0.6);
+                span.style.width = size + 'px';
+                span.style.height = size + 'px';
+                span.style.left = Math.random() * 100 + '%';
+                span.style.animationDelay = Math.random() * settings.bubbleSpeed + 's';
+                span.style.animationDuration = duration + 's';
+                if (settings.bubbleRandom) {
+                    const hue = Math.floor(Math.random() * 360);
+                    span.style.background = `hsla(${hue}, 85%, 70%, 0.22)`;
+                    span.style.boxShadow = `0 0 22px hsla(${hue}, 85%, 70%, 0.55)`;
+                }
+                bubblesEl.appendChild(span);
+            }
+        }
+        function regenBubblesDebounced() {
+            clearTimeout(bubbleTimer);
+            bubbleTimer = setTimeout(createBubbles, 120);
+        }
+
+        // ==================== Ссылки на странице ====================
+        const linksContainer = $('links');
+        let selectionMode = null;
+
+        function openLinkUrls(link) {
+            const urls = (link.urls || []).filter(u => u && u.trim());
+            urls.forEach(url => {
+                const tmp = document.createElement('a');
+                tmp.href = url;
+                tmp.target = '_blank';
+                tmp.rel = 'noopener noreferrer';
+                tmp.style.display = 'none';
+                document.body.appendChild(tmp);
+                tmp.click();
+                tmp.remove();
+            });
+        }
+
+        function renderLinks() {
+            linksContainer.innerHTML = '';
+            settings.links.forEach(link => {
+                if (link.hidden) return;
+                const a = document.createElement('a');
+                a.dataset.id = link.id;
+                a.href = (link.urls && link.urls[0]) || '#';
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = link.name || 'Без названия';
+
+                const hl = link.highlight || { color: '#00b7ff', opacity: 0.4, blur: 20 };
+                a.style.boxShadow = `0 6px ${hl.blur}px ${hexToRgba(hl.color, hl.opacity)}`;
+
+                a.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (selectionMode) { onSelectButton(link.id); return; }
+                    openLinkUrls(link);
+                });
+
+                linksContainer.appendChild(a);
+            });
+        }
+
+        // ==================== Режим выбора ====================
+        function startSelection(idx) {
+            selectionMode = { hotkeyIndex: idx };
+            $('settingsPanel').classList.remove('open');
+            document.body.classList.add('selection-mode');
+            updateSelectionBar();
+            $('selectionBar').classList.add('show');
+        }
+        function stopSelection() {
+            selectionMode = null;
+            document.body.classList.remove('selection-mode');
+            $('selectionBar').classList.remove('show');
+            renderHotkeysEditor();
+            $('settingsPanel').classList.add('open');
+        }
+        function updateSelectionBar() {
+            if (!selectionMode) return;
+            const hk = settings.hotkeys[selectionMode.hotkeyIndex];
+            if (!hk) return;
+            $('selKey').textContent = formatKey(hk.key);
+            const chips = $('selChips');
+            chips.innerHTML = '';
+            hk.linkIds.forEach(id => {
+                const link = settings.links.find(l => l.id === id);
+                if (!link) return;
+                const chip = document.createElement('span');
+                chip.className = 'sel-chip';
+                chip.textContent = link.name || 'Без названия';
+                chips.appendChild(chip);
+            });
+        }
+        function onSelectButton(linkId) {
+            if (!selectionMode) return;
+            const hk = settings.hotkeys[selectionMode.hotkeyIndex];
+            if (!hk) return;
+            if (!hk.linkIds.includes(linkId)) {
+                hk.linkIds.push(linkId);
+                saveSettings();
+            }
+            const btn = linksContainer.querySelector(`a[data-id="${linkId}"]`);
+            if (btn) {
+                btn.classList.add('added-flash');
+                setTimeout(() => btn.classList.remove('added-flash'), 500);
+            }
+            updateSelectionBar();
+        }
+        $('selDone').addEventListener('click', (e) => { e.stopPropagation(); stopSelection(); });
+
+        // ==================== Редактор ссылок ====================
+        const linksEditor = $('linksEditor');
+        function renderLinksEditor() {
+            linksEditor.innerHTML = '';
+            settings.links.forEach((link, idx) => {
+                const hl = link.highlight;
+                const item = document.createElement('div');
+                item.className = 'link-item';
+                item.innerHTML = `
+                    <div class="link-item-head">
+                        <input type="text" class="link-name" value="${escapeHtml(link.name)}" placeholder="Название кнопки">
+                        <button class="link-del" title="Удалить кнопку">✕</button>
+                    </div>
+                    <textarea class="link-urls" rows="2" placeholder="Одна ссылка на строку">${escapeHtml((link.urls || []).join('\n'))}</textarea>
+                    <label class="link-toggle">
+                        <input type="checkbox" class="link-show" ${!link.hidden ? 'checked' : ''}>
+                        Показывать на странице
+                    </label>
+                    <details class="link-hl">
+                        <summary>Подсветка кнопки</summary>
+                        <div class="hl-grid">
+                            <div>
+                                <label>Цвет</label>
+                                <input type="color" class="hl-color" value="${escapeHtml(hl.color)}">
+                            </div>
+                            <div>
+                                <label>Прозрачность <span class="hl-opacity-val">${Math.round(hl.opacity * 100)}%</span></label>
+                                <input type="range" class="hl-opacity" min="0" max="100" step="5" value="${Math.round(hl.opacity * 100)}">
+                            </div>
+                            <div>
+                                <label>Размер (размытие) <span class="hl-blur-val">${hl.blur}px</span></label>
+                                <input type="range" class="hl-blur" min="0" max="60" step="1" value="${hl.blur}">
+                            </div>
+                        </div>
+                    </details>
+                `;
+                const nameInput = item.querySelector('.link-name');
+                const urlsArea = item.querySelector('.link-urls');
+                const delBtn = item.querySelector('.link-del');
+                const showBox = item.querySelector('.link-show');
+                const hlColor = item.querySelector('.hl-color');
+                const hlOpacity = item.querySelector('.hl-opacity');
+                const hlBlur = item.querySelector('.hl-blur');
+                const hlOpacityVal = item.querySelector('.hl-opacity-val');
+                const hlBlurVal = item.querySelector('.hl-blur-val');
+
+                nameInput.addEventListener('input', () => {
+                    settings.links[idx].name = nameInput.value;
+                    saveSettings();
+                    updateLinkLabels();
+                });
+                urlsArea.addEventListener('input', () => {
+                    settings.links[idx].urls = urlsArea.value.split('\n').map(s => s.trim()).filter(Boolean);
+                    saveSettings();
+                });
+                showBox.addEventListener('change', () => {
+                    settings.links[idx].hidden = !showBox.checked;
+                    saveSettings();
+                    renderLinks();
+                });
+                hlColor.addEventListener('input', () => {
+                    settings.links[idx].highlight.color = hlColor.value;
+                    saveSettings();
+                    updateLinkHighlight(idx);
+                });
+                hlOpacity.addEventListener('input', () => {
+                    const v = Number(hlOpacity.value) / 100;
+                    settings.links[idx].highlight.opacity = v;
+                    hlOpacityVal.textContent = Math.round(v * 100) + '%';
+                    saveSettings();
+                    updateLinkHighlight(idx);
+                });
+                hlBlur.addEventListener('input', () => {
+                    const v = Number(hlBlur.value);
+                    settings.links[idx].highlight.blur = v;
+                    hlBlurVal.textContent = v + 'px';
+                    saveSettings();
+                    updateLinkHighlight(idx);
+                });
+                delBtn.addEventListener('click', () => {
+                    const removedId = settings.links[idx].id;
+                    settings.links.splice(idx, 1);
+                    settings.hotkeys.forEach(hk => {
+                        hk.linkIds = hk.linkIds.filter(x => x !== removedId);
+                    });
+                    saveSettings();
+                    renderLinksEditor();
+                    renderLinks();
+                    renderHotkeysEditor();
+                });
+
+                linksEditor.appendChild(item);
+            });
+        }
+
+        function updateLinkHighlight(idx) {
+            const link = settings.links[idx];
+            if (!link) return;
+            const btn = linksContainer.querySelector(`a[data-id="${link.id}"]`);
+            if (!btn) return;
+            const hl = link.highlight;
+            btn.style.boxShadow = `0 6px ${hl.blur}px ${hexToRgba(hl.color, hl.opacity)}`;
+        }
+
+        function updateLinkLabels() {
+            const anchors = linksContainer.querySelectorAll('a');
+            settings.links.filter(l => !l.hidden).forEach((link, i) => {
+                if (anchors[i]) anchors[i].textContent = link.name || 'Без названия';
+            });
+        }
+
+        $('addLinkBtn').addEventListener('click', () => {
+            settings.links.push({
+                id: genId(),
+                name: 'Новая кнопка',
+                urls: ['https://example.com/'],
+                hidden: false,
+                highlight: { color: '#00b7ff', opacity: 0.4, blur: 20 }
+            });
+            saveSettings();
+            renderLinksEditor();
+            renderLinks();
+            linksEditor.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        // ==================== Редактор горячих клавиш ====================
+        const hotkeysEditor = $('hotkeysEditor');
+        function renderHotkeysEditor() {
+            hotkeysEditor.innerHTML = '';
+            if (!settings.hotkeys.length) {
+                const empty = document.createElement('p');
+                empty.style.cssText = 'font-size:11px;color:rgba(255,255,255,0.5);text-align:center;padding:8px;';
+                empty.textContent = 'Пока нет горячих клавиш';
+                hotkeysEditor.appendChild(empty);
+                return;
+            }
+            settings.hotkeys.forEach((hk, idx) => {
+                const item = document.createElement('div');
+                item.className = 'hotkey-item';
+
+                const keyField = document.createElement('span');
+                keyField.className = 'hotkey-key-display';
+                keyField.tabIndex = 0;
+                keyField.textContent = hk.key ? formatKey(hk.key) : '—';
+                keyField.addEventListener('focus', () => {
+                    keyField.textContent = 'Нажмите...';
+                    keyField.classList.add('recording');
+                });
+                keyField.addEventListener('keydown', (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    if (e.key === 'Escape') { keyField.blur(); return; }
+                    if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+                    settings.hotkeys[idx].key = normalizeKey(e);
+                    saveSettings();
+                    keyField.blur();
+                });
+                keyField.addEventListener('blur', () => {
+                    keyField.classList.remove('recording');
+                    keyField.textContent = settings.hotkeys[idx].key
+                        ? formatKey(settings.hotkeys[idx].key) : '—';
+                });
+
+                const chipsWrap = document.createElement('div');
+                chipsWrap.className = 'hotkey-chips';
+                hk.linkIds.forEach(id => {
+                    const link = settings.links.find(l => l.id === id);
+                    if (!link) return;
+                    const chip = document.createElement('span');
+                    chip.className = 'hotkey-chip';
+                    chip.innerHTML = `<span>${escapeHtml(link.name || 'Без названия')}</span><button title="Убрать">×</button>`;
+                    chip.querySelector('button').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        hk.linkIds = hk.linkIds.filter(x => x !== id);
+                        saveSettings();
+                        renderHotkeysEditor();
+                    });
+                    chipsWrap.appendChild(chip);
+                });
+                if (!hk.linkIds.length) {
+                    const empty = document.createElement('span');
+                    empty.style.cssText = 'font-size:11px;color:rgba(255,255,255,0.4);';
+                    empty.textContent = 'кнопки не выбраны';
+                    chipsWrap.appendChild(empty);
+                }
+
+                const pickBtn = document.createElement('button');
+                pickBtn.className = 'hotkey-pick-btn';
+                pickBtn.textContent = 'Выбрать';
+                pickBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (!settings.hotkeys[idx].key) { keyField.focus(); return; }
+                    startSelection(idx);
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'hotkey-del-btn';
+                delBtn.textContent = '×';
+                delBtn.title = 'Удалить клавишу';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    settings.hotkeys.splice(idx, 1);
+                    saveSettings();
+                    renderHotkeysEditor();
+                });
+
+                item.appendChild(keyField);
+                item.appendChild(chipsWrap);
+                item.appendChild(pickBtn);
+                item.appendChild(delBtn);
+                hotkeysEditor.appendChild(item);
+            });
+        }
+
+        $('addHotkeyBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            settings.hotkeys.push({ key: '', linkIds: [] });
+            saveSettings();
+            renderHotkeysEditor();
+        });
+
+        // ==================== Темы ====================
+        const themesGrid = $('themesGrid');
+        THEMES.forEach((theme, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'theme-btn';
+            btn.dataset.index = i;
+            btn.dataset.name = theme.name;
+            btn.title = theme.name;
+            btn.style.background = `linear-gradient(-45deg, ${theme.colors.join(', ')})`;
+            btn.addEventListener('click', () => {
+                settings.c1 = theme.colors[0];
+                settings.c2 = theme.colors[1];
+                settings.c3 = theme.colors[2];
+                settings.c4 = theme.colors[3];
+                settings.c5 = theme.colors[4];
+                syncInputsFromSettings();
+                applySettings();
+            });
+            themesGrid.appendChild(btn);
+        });
+
+        function highlightActiveTheme() {
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                const t = THEMES[btn.dataset.index].colors;
+                const match = t[0] === settings.c1 && t[1] === settings.c2 &&
+                              t[2] === settings.c3 && t[3] === settings.c4 &&
+                              t[4] === settings.c5;
+                btn.classList.toggle('active', match);
+            });
+        }
+
+        function syncInputsFromSettings() {
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.dataset.key;
+                if (el.type === 'checkbox') el.checked = !!settings[key];
+                else el.value = settings[key];
+            });
+        }
+
+        function updateLabels() {
+            $('speedVal').textContent = settings.speed + 'с';
+            $('bubbleCountVal').textContent = settings.bubbleCount;
+            $('bubbleSizeVal').textContent = settings.bubbleSize + 'px';
+            $('bubbleSpeedVal').textContent = settings.bubbleSpeed + 'с';
+            $('linkScaleVal').textContent = settings.linkScale + '%';
+            $('btnBgVal').textContent = settings.btnBg + '%';
+        }
+
+        // ==================== Применение ====================
+        const rootStyle = document.documentElement.style;
+        let lastBubbleState = '';
+
+        function applySettings() {
+            rootStyle.setProperty('--c1', settings.c1);
+            rootStyle.setProperty('--c2', settings.c2);
+            rootStyle.setProperty('--c3', settings.c3);
+            rootStyle.setProperty('--c4', settings.c4);
+            rootStyle.setProperty('--c5', settings.c5);
+            rootStyle.setProperty('--speed', settings.speed + 's');
+            rootStyle.setProperty('--link-scale', (settings.linkScale / 100).toString());
+            rootStyle.setProperty('--btn-bg', (settings.btnBg / 100).toString());
+
+            document.body.classList.toggle('no-glass', !!settings.noGlass);
+            bubblesEl.style.display = settings.bubbles ? 'block' : 'none';
+
+            updateLabels();
+            highlightActiveTheme();
+
+            const bubbleState = `${settings.bubbleCount}|${settings.bubbleSize}|${settings.bubbleSpeed}|${settings.bubbleRandom}|${settings.bubbles}`;
+            if (bubbleState !== lastBubbleState) {
+                lastBubbleState = bubbleState;
+                regenBubblesDebounced();
+            }
+            saveSettings();
+        }
+
+        document.querySelectorAll('[data-key]').forEach(el => {
+            const key = el.dataset.key;
+            if (el.type === 'checkbox') el.checked = !!settings[key];
+            else el.value = settings[key];
+            el.addEventListener('input', () => {
+                if (el.type === 'checkbox') settings[key] = el.checked;
+                else if (el.type === 'range') settings[key] = Number(el.value);
+                else settings[key] = el.value;
+                applySettings();
+            });
+        });
+
+        // ==================== Панель ====================
+        const settingsPanel = $('settingsPanel');
+        settingsBtnEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            hideTutorial();
+            if (selectionMode) stopSelection();
+            settingsPanel.classList.toggle('open');
+        });
+        document.addEventListener('click', (e) => {
+            if (!settingsPanel.contains(e.target) && !e.target.closest('#settingsBtn')) {
+                settingsPanel.classList.remove('open');
+            }
+        });
+
+        // ==================== Сброс ====================
+        $('resetBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            settings = deepClone(DEFAULTS);
+            settings.links = DEFAULT_LINK_DATA.map(l => ({ id: genId(), hidden: false, ...deepClone(l) }));
+            settings.hotkeys = [];
+            syncInputsFromSettings();
+            renderLinksEditor();
+            renderLinks();
+            renderHotkeysEditor();
+            applySettings();
+            if (!settings.links.length) showTutorial();
+        });
+
+        // ==================== Горячие клавиши ====================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && selectionMode) {
+                e.preventDefault();
+                stopSelection();
+                return;
+            }
+            const ae = document.activeElement;
+            if (ae) {
+                const tag = ae.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                if (ae.classList && ae.classList.contains('recording')) return;
+            }
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+            const pressed = normalizeKey(e);
+            const binding = settings.hotkeys.find(hk =>
+                hk.key && hk.key.toLowerCase() === pressed.toLowerCase()
+            );
+            if (!binding || !binding.linkIds.length) return;
+            e.preventDefault();
+
+            binding.linkIds.forEach(id => {
+                const link = settings.links.find(l => l.id === id);
+                if (!link) return;
+                openLinkUrls(link);
+                const btn = linksContainer.querySelector(`a[data-id="${id}"]`);
+                if (btn) {
+                    btn.classList.add('hotkey-flash');
+                    setTimeout(() => btn.classList.remove('hotkey-flash'), 550);
+                }
+            });
+        });
+
+        // ==================== Инициализация ====================
+        applySettings();
+        renderLinks();
+        renderLinksEditor();
+        renderHotkeysEditor();
+        createBubbles();
+
+        // Показываем обучение, если кнопок ещё нет
+        if (!settings.links.length) {
+            showTutorial();
+        }
+    </script>
+
+</body>
+</html>
